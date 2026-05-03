@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinMarket Pro - Global Stock Markets & Financial Intelligence</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Recharts -->
+    <script src="https://unpkg.com/recharts/umd/Recharts.js"></script>
+    
+    <!-- Framer Motion -->
+    <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Fonts -->
+    <link href="https://cdn.jsdelivr.net/npm/fontsource-inter@5.0.16/index.css" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569; 
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+        const { LineChart, Line, AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } = Recharts;
+        const { motion, AnimatePresence } = window.Motion;
+
+        // --- Mock Data ---
+        
+        const marketIndices = [
+            { name: "S&P 500", value: "5,245.67", change: "+1.2%", trend: "up" },
+            { name: "NASDAQ", value: "16,428.30", change: "+1.8%", trend: "up" },
+            { name: "DOW JONES", value: "39,120.15", change: "-0.4%", trend: "down" },
+            { name: "RUSSELL 2000", value: "2,015.40", change: "+0.5%", trend: "up" },
+            { name: "VIX", value: "13.45", change: "-2.1%", trend: "down" },
+        ];
+
+        const cryptoPrices = [
+            { symbol: "BTC", name: "Bitcoin", price: "$64,230.50", change: "+3.4%" },
+            { symbol: "ETH", name: "Ethereum", price: "$3,450.20", change: "+2.1%" },
+            { symbol: "SOL", name: "Solana", price: "$145.80", change: "-1.2%" },
+            { symbol: "BNB", name: "Binance Coin", price: "$590.10", change: "+0.8%" },
+        ];
+
+        const stockPerformanceData = [
+            { date: 'Jan', AAPL: 180, MSFT: 300, GOOGL: 130, AMZN: 150 },
+            { date: 'Feb', AAPL: 185, MSFT: 310, GOOGL: 135, AMZN: 155 },
+            { date: 'Mar', AAPL: 170, MSFT: 320, GOOGL: 132, AMZN: 160 },
+            { date: 'Apr', AAPL: 175, MSFT: 330, GOOGL: 140, AMZN: 175 },
+            { date: 'May', AAPL: 182, MSFT: 345, GOOGL: 145, AMZN: 180 },
+            { date: 'Jun', AAPL: 190, MSFT: 360, GOOGL: 150, AMZN: 185 },
+            { date: 'Jul', AAPL: 195, MSFT: 370, GOOGL: 155, AMZN: 190 },
+        ];
+
+        const sectorAllocation = [
+            { name: 'Technology', value: 35 },
+            { name: 'Healthcare', value: 20 },
+            { name: 'Financials', value: 15 },
+            { name: 'Consumer Disc', value: 10 },
+            { name: 'Industrials', value: 10 },
+            { name: 'Others', value: 10 },
+        ];
+
+        const COLORS = ['#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#f87171', '#94a3b8'];
+
+        const newsFeed = [
+            { id: 1, title: "Fed Signals Potential Rate Cuts in Q3", source: "Bloomberg", time: "2h ago", category: "Macro" },
+            { id: 2, title: "Tech Giants Report Record Earnings Despite Slowdown", source: "Reuters", time: "4h ago", category: "Earnings" },
+            { id: 3, title: "Oil Prices Surge Amidst Geopolitical Tensions", source: "CNBC", time: "5h ago", category: "Commodities" },
+            { id: 4, title: "New AI Regulations Proposed by EU Commission", source: "TechCrunch", time: "6h ago", category: "Policy" },
+        ];
+
+        // --- Components ---
+
+        const Icon = ({ name, size = 20, className }) => {
+            useEffect(() => {
+                lucide.createIcons();
+            }, [name]);
+            return <i data-lucide={name} width={size} height={size} className={className}></i>;
+        };
+
+        const Navbar = () => (
+            <nav className="sticky top-0 z-50 glass-panel border-b border-slate-700">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex items-center justify-between h-16">
+                        <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+                                <Icon name="trending-up" className="text-white" />
+                            </div>
+                            <span className="text-xl font-bold tracking-tight text-white">Fin<span className="text-blue-400">Market</span></span>
+                        </div>
+                        <div className="hidden md:block">
+                            <div className="ml-10 flex items-baseline space-x-4">
+                                {['Dashboard', 'Markets', 'Portfolio', 'News', 'Analysis'].map((item) => (
+                                    <a key={item} href="#" className="text-slate-300 hover:text-white hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                                        {item}
+                                    </a>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <button className="p-2 text-slate-400 hover:text-white transition-colors">
+                                <Icon name="search" />
+                            </button>
+                            <button className="p-2 text-slate-400 hover:text-white transition-colors relative">
+                                <Icon name="bell" />
+                                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                            </button>
+                            <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 border-2 border-slate-700"></div>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        );
+
+        const TickerTape = () => (
+            <div className="bg-slate-900 border-b border-slate-800 overflow-hidden whitespace-nowrap py-2">
+                <motion.div 
+                    animate={{ x: ["0%", "-50%"] }}
+                    transition={{ repeat: Infinity, duration: 30, ease: "linear" }}
+                    className="flex gap-8 inline-block"
+                >
+                    {[...marketIndices, ...marketIndices].map((idx, i) => (
+                        <div key={i} className="flex items-center gap-2 text-sm font-mono">
+                            <span className="font-bold text-slate-300">{idx.name}</span>
+                            <span className="text-white">{idx.value}</span>
+                            <span className={idx.trend === 'up' ? 'text-emerald-400' : 'text-rose-400'}>
+                                {idx.change}
+                            </span>
+                        </div>
+                    ))}
+                </motion.div>
+            </div>
+        );
+
+        const StatCard = ({ title, value, change, trend, icon }) => (
+            <motion.div 
+                whileHover={{ y: -5 }}
+                className="glass-panel p-6 rounded-xl relative overflow-hidden group"
+            >
+                <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                    <Icon name={icon} size={48} />
+                </div>
+                <div className="relative z-10">
+                    <p className="text-slate-400 text-sm font-medium uppercase tracking-wider">{title}</p>
+                    <h3 className="text-2xl font-bold text-white mt-1">{value}</h3>
+                    <div className={`flex items-center mt-2 text-sm font-medium ${trend === 'up' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                        <Icon name={trend === 'up' ? 'arrow-up-right' : 'arrow-down-right'} size={16} className="mr-1" />
+                        {change}
+                        <span className="text-slate-500 ml-2 font-normal">vs last week</span>
+                    </div>
+                </div>
+            </motion.div>
+        );
+
+        const MarketChart = () => {
+            const [activeIndex, setActiveIndex] = useState(0);
+            
+            return (
+                <div className="glass-panel p-6 rounded-xl h-[400px] flex flex-col">
+                    <div className="flex justify-between items-center mb-6">
+                        <div>
+                            <h3 className="text-lg font-bold text-white">Market Performance</h3>
+                            <p className="text-slate-400 text-sm">Tech Giants Year-to-Date Comparison</p>
+                        </div>
+                        <div className="flex gap-2">
+                            {['1D', '1W', '1M', 'YTD', '1Y'].map((period) => (
+                                <button key={period} className={`px-3 py-1 text-xs rounded-full transition-colors ${period === 'YTD' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>
+                                    {period}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="flex-1 min-h-0">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={stockPerformanceData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                                <defs>
+                                    <linearGradient id="colorAAPL" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.3}/>
+                                        <stop offset="95%" stopColor="#38bdf8" stopOpacity={0}/>
+                                    </linearGradient>
+                                    <linearGradient id="colorMSFT" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#818cf8" stopOpacity={0.3}/>
+                                        <stop offset="95%" stopColor="#818cf8" stopOpacity={0}/>
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                                <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
+                                <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} domain={['dataMin - 20', 'dataMax + 20']} />
+                                <Tooltip 
+                                    contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', borderRadius: '8px', color: '#fff' }}
+                                    itemStyle={{ color: '#fff' }}
+                                />
+                                <Legend verticalAlign="top" height={36}/>
+                                <Area type="monotone" dataKey="AAPL" stroke="#38bdf8" fillOpacity={1} fill="url(#colorAAPL)" strokeWidth={2} />
+                                <Area type="monotone" dataKey="MSFT" stroke="#818cf8" fillOpacity={1} fill="url(#colorMSFT)" strokeWidth={2} />
+                                <Line type="monotone" dataKey="GOOGL" stroke="#34d399" strokeWidth={2} dot={false} />
+                                <Line type="monotone" dataKey="AMZN" stroke="#fbbf24" strokeWidth={2} dot={false} />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+            );
+        };
+
+        const SectorDistribution = () => (
+            <div className="glass-panel p-6 rounded-xl h-[400px] flex flex-col">
+                <h3 className="text-lg font-bold text-white mb-2">Sector Allocation</h3>
+                <p className="text-slate-400 text-sm mb-6">S&P 500 Index Breakdown</p>
+                <div className="flex-1 min-h-0 relative">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                            <Pie
+                                data={sectorAllocation}
+                                cx="50%"
+                                cy="50%"
+                                innerRadius={60}
+                                outerRadius={80}
+                                paddingAngle={5}
+                                dataKey="value"
+                            >
+                                {sectorAllocation.map((entry, index) => (
+                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} stroke="none" />
+                                ))}
+                            </Pie>
+                            <Tooltip 
+                                contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', borderRadius: '8px', color: '#fff' }}
+                            />
+                            <Legend verticalAlign="bottom" height={36} iconType="circle"/>
+                        </PieChart>
+                    </ResponsiveContainer>
+                    {/* Center Text */}
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                        <span className="text-3xl font-bold text-white">100%</span>
+                        <span className="text-xs text-slate-400 uppercase">Total Cap</span>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const Watchlist = () => (
+            <div className="glass-panel p-6 rounded-xl h-[400px] overflow-hidden flex flex-col">
+                <div className="flex justify-between items-center mb-4">
+                    <h3 className="text-lg font-bold text-white">Crypto Watchlist</h3>
+                    <button className="text-blue-400 text-sm hover:text-blue-300">View All</button>
+                </div>
+                <div className="overflow-y-auto flex-1 pr-2">
+                    <table className="w-full text-left">
+                        <thead className="text-xs text-slate-400 uppercase border-b border-slate-700">
+                            <tr>
+                                <th className="pb-3 pl-2">Asset</th>
+                                <th className="pb-3 text-right">Price</th>
+                                <th className="pb-3 text-right pr-2">24h Change</th>
+                            </tr>
+                        </thead>
+                        <tbody className="text-sm">
+                            {cryptoPrices.map((coin) => (
+                                <tr key={coin.symbol} className="border-b border-slate-800/50 hover:bg-slate-800/50 transition-colors">
+                                    <td className="py-4 pl-2">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-white">
+                                                {coin.symbol[0]}
+                                            </div>
+                                            <div>
+                                                <div className="font-bold text-white">{coin.name}</div>
+                                                <div className="text-xs text-slate-400">{coin.symbol}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td className="py-4 text-right font-mono text-slate-200">{coin.price}</td>
+                                    <td className={`py-4 text-right pr-2 font-medium ${coin.change.startsWith('+') ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                        {coin.change}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <button className="mt-4 w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
+                    <Icon name="plus" size={16} /> Add Asset
+                </button>
+            </div>
+        );
+
+        const NewsItem = ({ news }) => (
+            <div className="group cursor-pointer p-4 rounded-lg hover:bg-slate-800/50 transition-colors border-b border-slate-800 last:border-0">
+                <div className="flex justify-between items-start mb-2">
+                    <span className="text-xs font-bold text-blue-400 uppercase tracking-wide">{news.category}</span>
+                    <span className="text-xs text-slate-500">{news.time}</span>
+                </div>
+                <h4 className="text-slate-200 font-medium leading-snug group-hover:text-blue-300 transition-colors mb-2">
+                    {news.title}
+                </h4>
+                <div className="flex items-center gap-2 text-xs text-slate-400">
+                    <Icon name="newspaper" size={12} />
+                    {news.source}
+                </div>
+            </div>
+        );
+
+        const HeroSection = () => (
+            <div className="relative rounded-2xl overflow-hidden mb-8 group">
+                <img 
+                    src="https://image.qwenlm.ai/public_source/2b629249-2c1a-4081-996c-b339eb429330/15ca96e2e-0fbe-4fc4-b176-16ed8ebca31a.png" 
+                    alt="Financial Charts" 
+                    className="w-full h-[300px] object-cover opacity-60 group-hover:scale-105 transition-transform duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent flex flex-col justify-end p-8">
+                    <motion.div 
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6 }}
+                    >
+                        <span className="inline-block px-3 py-1 bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-bold rounded-full mb-4 backdrop-blur-sm">
+                            MARKET UPDATE
+                        </span>
+                        <h1 className="text-3xl md:text-4xl font-bold text-white mb-2 max-w-2xl">
+                            Global Markets Rally as Inflation Data Shows Cooling Trends
+                        </h1>
+                        <p className="text-slate-300 max-w-xl line-clamp-2">
+                            Major indices hit record highs today following the release of the latest CPI report, signaling potential interest rate cuts in the coming months. Tech and Healthcare sectors lead the gains.
+                        </p>
+                    </motion.div>
+                </div>
+            </div>
+        );
+
+        const App = () => {
+            return (
+                <div className="min-h-screen pb-12">
+                    <Navbar />
+                    <TickerTape />
+                    
+                    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+                        
+                        {/* Stats Grid */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                            <StatCard title="S&P 500" value="5,245.67" change="+1.2%" trend="up" icon="activity" />
+                            <StatCard title="Gold" value="$2,340.50" change="+0.8%" trend="up" icon="coins" />
+                            <StatCard title="Crude Oil" value="$82.40" change="-1.5%" trend="down" icon="droplet" />
+                            <StatCard title="10Y Yield" value="4.32%" change="-0.05" trend="down" icon="percent" />
+                        </div>
+
+                        {/* Hero */}
+                        <HeroSection />
+
+                        {/* Main Content Grid */}
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            
+                            {/* Left Column (Charts) */}
+                            <div className="lg:col-span-2 space-y-8">
+                                <MarketChart />
+                                
+                                <div className="glass-panel p-6 rounded-xl">
+                                    <div className="flex justify-between items-center mb-6">
+                                        <h3 className="text-lg font-bold text-white">Latest Financial News</h3>
+                                        <div className="flex gap-2">
+                                            <button className="p-2 bg-slate-800 rounded-lg text-slate-400 hover:text-white"><Icon name="chevron-left" size={16}/></button>
+                                            <button className="p-2 bg-slate-800 rounded-lg text-slate-400 hover:text-white"><Icon name="chevron-right" size={16}/></button>
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        {newsFeed.map(news => (
+                                            <NewsItem key={news.id} news={news} />
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Right Column (Watchlist & Sectors) */}
+                            <div className="space-y-8">
+                                <Watchlist />
+                                <SectorDistribution />
+                                
+                                {/* Quick Actions / Promo */}
+                                <div className="bg-gradient-to-br from-blue-600 to-indigo-700 p-6 rounded-xl relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
+                                    <h3 className="text-xl font-bold text-white mb-2 relative z-10">Pro Analytics</h3>
+                                    <p className="text-blue-100 text-sm mb-4 relative z-10">Unlock advanced charting tools, real-time data, and AI-driven insights.</p>
+                                    <button className="bg-white text-blue-600 px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-50 transition-colors relative z-10 shadow-lg">
+                                        Start Free Trial
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
